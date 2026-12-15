@@ -1,0 +1,31 @@
+<!-- TakaPay custom detections. Starting point: confirm parent rule IDs with wazuh-logtest
+     against your Wazuh version, and tune levels/thresholds from your own test data. -->
+<group name="takapay,">
+
+  <!-- 1. Repeated failed SSH logins from one source -->
+  <rule id="100100" level="10" frequency="6" timeframe="60">
+    <if_matched_sid>5760</if_matched_sid>
+    <same_source_ip />
+    <description>TakaPay: repeated SSH authentication failures from same source (possible brute force)</description>
+    <mitre><id>T1110.001</id></mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <!-- 2. Port scan seen by Suricata (parent 86601 = Suricata alert) -->
+  <rule id="100110" level="8">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature" type="pcre2">(?i)scan|nmap</field>
+    <description>TakaPay: network scan detected by Suricata</description>
+    <mitre><id>T1046</id></mitre>
+  </rule>
+
+  <!-- 3. Suspicious PowerShell via Sysmon process creation (parent 61603) -->
+  <rule id="100120" level="12">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)powershell\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(-enc(odedcommand)?\s|downloadstring|invoke-expression|\biex\b)</field>
+    <description>TakaPay: suspicious PowerShell command line (encoded or download cradle)</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+
+</group>
